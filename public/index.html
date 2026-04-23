@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Payment Simulator</title>
+  <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+  <style>
+    /* ─── Reset & Base ─────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --surface2: #242836;
+      --border: #2e3344;
+      --text: #e4e6ef;
+      --text-dim: #8b8fa3;
+      --primary: #6366f1;
+      --primary-hover: #818cf8;
+      --success: #22c55e;
+      --success-bg: rgba(34,197,94,0.1);
+      --warning: #f59e0b;
+      --warning-bg: rgba(245,158,11,0.1);
+      --danger: #ef4444;
+      --danger-bg: rgba(239,68,68,0.1);
+      --info: #3b82f6;
+      --info-bg: rgba(59,130,246,0.1);
+      --pending: #a855f7;
+      --pending-bg: rgba(168,85,247,0.1);
+      --radius: 10px;
+      --shadow: 0 4px 24px rgba(0,0,0,0.3);
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+    a { color: var(--primary); text-decoration: none; }
+
+    /* ─── Layout ───────────────────────────────────────────── */
+    .app-header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .app-header h1 { font-size: 20px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+    .app-header .logo { font-size: 24px; }
+    .header-actions { display: flex; gap: 8px; }
+
+    .app-container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 24px;
+      display: grid;
+      grid-template-columns: 420px 1fr;
+      gap: 24px;
+    }
+    @media (max-width: 900px) {
+      .app-container { grid-template-columns: 1fr; }
+    }
+
+    /* ─── Cards / Panels ───────────────────────────────────── */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+    }
+    .panel-title {
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text);
+    }
+
+    /* ─── Tabs ─────────────────────────────────────────────── */
+    .tabs {
+      display: flex;
+      gap: 2px;
+      background: var(--bg);
+      border-radius: 8px;
+      padding: 3px;
+      margin-bottom: 18px;
+    }
+    .tab {
+      flex: 1;
+      padding: 8px 12px;
+      border: none;
+      background: transparent;
+      color: var(--text-dim);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      border-radius: 6px;
+      transition: all 0.15s;
+    }
+    .tab:hover { color: var(--text); background: var(--surface2); }
+    .tab.active { background: var(--primary); color: #fff; }
+
+    /* ─── Form Elements ────────────────────────────────────── */
+    .form-group { margin-bottom: 14px; }
+    .form-group label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-dim);
+      margin-bottom: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .form-group input, .form-group select, .form-group textarea {
+      width: 100%;
+      padding: 10px 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .form-group input:focus, .form-group select:focus {
+      border-color: var(--primary);
+    }
+    .form-group textarea { resize: vertical; min-height: 60px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    /* ─── Buttons ───────────────────────────────────────────── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 18px;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+      width: 100%;
+    }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-danger:hover:not(:disabled) { background: #dc2626; }
+    .btn-warning { background: var(--warning); color: #000; }
+    .btn-warning:hover:not(:disabled) { background: #d97706; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-success:hover:not(:disabled) { background: #16a34a; }
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-dim);
+      padding: 6px 12px;
+      font-size: 12px;
+      width: auto;
+    }
+    .btn-ghost:hover { border-color: var(--text-dim); color: var(--text); }
+    .btn-sm { padding: 5px 10px; font-size: 12px; width: auto; }
+
+    /* ─── Status Badge ─────────────────────────────────────── */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .badge-completed { background: var(--success-bg); color: var(--success); }
+    .badge-declined, .badge-error { background: var(--danger-bg); color: var(--danger); }
+    .badge-pending, .badge-requires_auth { background: var(--pending-bg); color: var(--pending); }
+    .badge-refunded, .badge-partially_refunded { background: var(--warning-bg); color: var(--warning); }
+    .badge-disputed, .badge-open { background: var(--info-bg); color: var(--info); }
+
+    /* ─── Transaction List ─────────────────────────────────── */
+    .txn-list { display: flex; flex-direction: column; gap: 8px; }
+    .txn-item {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .txn-item:hover { border-color: var(--primary); }
+    .txn-item.selected { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
+    .txn-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+    .txn-id { font-size: 13px; font-weight: 600; font-family: 'SF Mono', 'Fira Code', monospace; }
+    .txn-amount { font-size: 15px; font-weight: 700; }
+    .txn-amount.refund, .txn-amount.chargeback { color: var(--danger); }
+    .txn-meta { display: flex; gap: 12px; font-size: 12px; color: var(--text-dim); }
+
+    /* ─── Transaction Detail ───────────────────────────────── */
+    .detail-header { margin-bottom: 16px; }
+    .detail-amount { font-size: 32px; font-weight: 700; margin: 8px 0; }
+    .detail-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin: 16px 0;
+    }
+    .detail-field label { font-size: 11px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.5px; }
+    .detail-field .value { font-size: 14px; font-weight: 500; margin-top: 2px; }
+
+    /* ─── Timeline ─────────────────────────────────────────── */
+    .timeline { margin-top: 16px; }
+    .timeline-item {
+      display: flex;
+      gap: 12px;
+      padding: 8px 0;
+      position: relative;
+    }
+    .timeline-item:not(:last-child)::after {
+      content: '';
+      position: absolute;
+      left: 7px;
+      top: 24px;
+      bottom: -8px;
+      width: 2px;
+      background: var(--border);
+    }
+    .timeline-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .timeline-dot.completed { background: var(--success); }
+    .timeline-dot.declined, .timeline-dot.error { background: var(--danger); }
+    .timeline-dot.pending, .timeline-dot.requires_auth, .timeline-dot.processing { background: var(--pending); }
+    .timeline-dot.created { background: var(--text-dim); }
+    .timeline-dot.disputed, .timeline-dot.open { background: var(--info); }
+    .timeline-dot.refunded, .timeline-dot.partially_refunded { background: var(--warning); }
+    .timeline-body { flex: 1; }
+    .timeline-status { font-size: 13px; font-weight: 600; text-transform: capitalize; }
+    .timeline-detail { font-size: 12px; color: var(--text-dim); }
+    .timeline-time { font-size: 11px; color: var(--text-dim); margin-top: 2px; }
+
+    /* ─── Actions panel ────────────────────────────────────── */
+    .actions-bar {
+      display: flex;
+      gap: 8px;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+
+    /* ─── Test card reference ──────────────────────────────── */
+    .card-ref { margin-top: 12px; }
+    .card-ref-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+    }
+    .card-ref-item:last-child { border-bottom: none; }
+    .card-number { font-family: 'SF Mono', 'Fira Code', monospace; color: var(--text); font-size: 12px; }
+    .card-behavior { color: var(--text-dim); }
+
+    /* ─── Empty state ──────────────────────────────────────── */
+    .empty {
+      text-align: center;
+      padding: 48px 20px;
+      color: var(--text-dim);
+    }
+    .empty-icon { font-size: 48px; margin-bottom: 12px; opacity: 0.5; }
+    .empty h3 { font-size: 16px; color: var(--text); margin-bottom: 4px; }
+    .empty p { font-size: 13px; }
+
+    /* ─── Toast ─────────────────────────────────────────────── */
+    .toast-container {
+      position: fixed;
+      top: 72px;
+      right: 24px;
+      z-index: 1000;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .toast {
+      padding: 12px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: var(--shadow);
+      animation: slideIn 0.2s ease-out;
+      max-width: 360px;
+    }
+    .toast-success { background: #065f46; color: #d1fae5; }
+    .toast-error { background: #7f1d1d; color: #fecaca; }
+    .toast-info { background: #1e3a5f; color: #bfdbfe; }
+    @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+    /* ─── Spinner ───────────────────────────────────────────── */
+    .spinner {
+      display: inline-block;
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.6s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ─── Wallet / Account cards ───────────────────────────── */
+    .account-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .account-name { font-size: 13px; font-weight: 500; }
+    .account-balance { font-size: 14px; font-weight: 700; color: var(--success); }
+    .account-id { font-size: 11px; color: var(--text-dim); font-family: monospace; }
+
+    /* scrollable right panel */
+    .right-panel { max-height: calc(100vh - 100px); overflow-y: auto; }
+    .right-panel::-webkit-scrollbar { width: 6px; }
+    .right-panel::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+    const { useState, useEffect, useCallback, useRef } = React;
+
+    // ─── API helper ────────────────────────────────────────
+    const api = async (path, opts = {}) => {
+      const res = await fetch(path, {
+        headers: { 'Content-Type': 'application/json' },
+        ...opts,
+        body: opts.body ? JSON.stringify(opts.body) : undefined,
+      });
+      return res.json();
+    };
+
+    // ─── Toast system ──────────────────────────────────────
+    function ToastContainer({ toasts }) {
+      return (
+        <div className="toast-container">
+          {toasts.map(t => (
+            <div key={t.id} className={`toast toast-${t.type}`}>{t.message}</div>
+          ))}
+        </div>
+      );
+    }
+
+    // ─── Payment Form ──────────────────────────────────────
+    function PaymentForm({ onSubmit, loading }) {
+      const [method, setMethod] = useState('card');
+      const [form, setForm] = useState({
+        cardNumber: '4242 4242 4242 4242',
+        expiry: '12/28',
+        cvc: '123',
+        amount: '99.99',
+        currency: 'USD',
+        description: 'Test payment',
+        walletId: 'wallet-alice',
+        accountId: 'bank-checking',
+      });
+
+      const update = (k, v) => setForm(f => ({ ...f, [k]: v }));
+
+      const formatCardNumber = (v) => {
+        const digits = v.replace(/\D/g, '').slice(0, 16);
+        return digits.replace(/(\d{4})(?=\d)/g, '$1 ');
+      };
+
+      const handleSubmit = (e) => {
+        e.preventDefault();
+        onSubmit(method, form);
+      };
+
+      return (
+        <div className="panel">
+          <div className="panel-title">💳 New Payment</div>
+          <div className="tabs">
+            {[['card', '💳 Card'], ['wallet', '👛 Wallet'], ['bank', '🏦 Bank']].map(([id, label]) => (
+              <button key={id} className={`tab ${method === id ? 'active' : ''}`} onClick={() => setMethod(id)}>
+                {label}
+              </button>
+            ))}
+          </div>
+
+          <form onSubmit={handleSubmit}>
+            <div className="form-row">
+              <div className="form-group">
+                <label>Amount</label>
+                <input type="number" step="0.01" min="0.01" value={form.amount}
+                       onChange={e => update('amount', e.target.value)} required />
+              </div>
+              <div className="form-group">
+                <label>Currency</label>
+                <select value={form.currency} onChange={e => update('currency', e.target.value)}>
+                  <option>USD</option><option>EUR</option><option>GBP</option><option>JPY</option>
+                </select>
+              </div>
+            </div>
+
+            {method === 'card' && (
+              <>
+                <div className="form-group">
+                  <label>Card Number</label>
+                  <input type="text" placeholder="4242 4242 4242 4242" value={form.cardNumber}
+                         onChange={e => update('cardNumber', formatCardNumber(e.target.value))}
+                         maxLength={19} required />
+                </div>
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>Expiry</label>
+                    <input type="text" placeholder="MM/YY" value={form.expiry}
+                           onChange={e => update('expiry', e.target.value)} maxLength={5} required />
+                  </div>
+                  <div className="form-group">
+                    <label>CVC</label>
+                    <input type="text" placeholder="123" value={form.cvc}
+                           onChange={e => update('cvc', e.target.value)} maxLength={4} required />
+                  </div>
+                </div>
+              </>
+            )}
+
+            {method === 'wallet' && (
+              <div className="form-group">
+                <label>Select Wallet</label>
+                <select value={form.walletId} onChange={e => update('walletId', e.target.value)}>
+                  <option value="wallet-alice">Alice's Wallet</option>
+                  <option value="wallet-bob">Bob's Wallet</option>
+                </select>
+              </div>
+            )}
+
+            {method === 'bank' && (
+              <div className="form-group">
+                <label>Bank Account</label>
+                <select value={form.accountId} onChange={e => update('accountId', e.target.value)}>
+                  <option value="bank-checking">Main Checking (****4532)</option>
+                  <option value="bank-savings">Savings Account (****7891)</option>
+                </select>
+              </div>
+            )}
+
+            <div className="form-group">
+              <label>Description</label>
+              <input type="text" value={form.description}
+                     onChange={e => update('description', e.target.value)} placeholder="Payment for..." />
+            </div>
+
+            <button type="submit" className="btn btn-primary" disabled={loading}>
+              {loading ? <><span className="spinner"></span> Processing...</> : `Pay $${form.amount || '0.00'}`}
+            </button>
+          </form>
+        </div>
+      );
+    }
+
+    // ─── Test Cards Reference ──────────────────────────────
+    function TestCardsPanel() {
+      const [open, setOpen] = useState(false);
+      const cards = [
+        { number: '4242 4242 4242 4242', result: 'Success', color: 'var(--success)' },
+        { number: '5555 5555 5555 4444', result: 'Success (MC)', color: 'var(--success)' },
+        { number: '3782 8224 6310 005', result: 'Success (Amex)', color: 'var(--success)' },
+        { number: '4000 0000 0000 0002', result: 'Declined', color: 'var(--danger)' },
+        { number: '4000 0000 0000 9995', result: 'Insufficient funds', color: 'var(--danger)' },
+        { number: '4000 0000 0000 0069', result: 'Expired card', color: 'var(--danger)' },
+        { number: '4000 0000 0000 3220', result: '3D Secure', color: 'var(--pending)' },
+        { number: '4000 0000 0000 0119', result: 'Processing error', color: 'var(--warning)' },
+      ];
+      return (
+        <div className="panel" style={{ marginTop: 16 }}>
+          <div className="panel-title" style={{ cursor: 'pointer', marginBottom: open ? 12 : 0 }} onClick={() => setOpen(!open)}>
+            🧪 Test Cards {open ? '▾' : '▸'}
+          </div>
+          {open && (
+            <div className="card-ref">
+              {cards.map(c => (
+                <div key={c.number} className="card-ref-item">
+                  <span className="card-number">{c.number}</span>
+                  <span className="card-behavior" style={{ color: c.color }}>{c.result}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // ─── Accounts Overview ─────────────────────────────────
+    function AccountsPanel({ wallets, accounts }) {
+      const [open, setOpen] = useState(false);
+      return (
+        <div className="panel" style={{ marginTop: 16 }}>
+          <div className="panel-title" style={{ cursor: 'pointer', marginBottom: open ? 12 : 0 }} onClick={() => setOpen(!open)}>
+            💰 Balances {open ? '▾' : '▸'}
+          </div>
+          {open && (
+            <>
+              {wallets.map(w => (
+                <div key={w.id} className="account-card">
+                  <div>
+                    <div className="account-name">{w.name}</div>
+                    <div className="account-id">{w.id}</div>
+                  </div>
+                  <div className="account-balance">${w.balance.toFixed(2)}</div>
+                </div>
+              ))}
+              {accounts.map(a => (
+                <div key={a.id} className="account-card">
+                  <div>
+                    <div className="account-name">{a.name} ({a.accountNumber})</div>
+                    <div className="account-id">{a.id}</div>
+                  </div>
+                  <div className="account-balance">${a.balance.toFixed(2)}</div>
+                </div>
+              ))}
+            </>
+          )}
+        </div>
+      );
+    }
+
+    // ─── Transaction Detail ────────────────────────────────
+    function TransactionDetail({ txn, onRefund, onChargeback, onSettle, onAuth, loading }) {
+      if (!txn) return (
+        <div className="panel empty">
+          <div className="empty-icon">📋</div>
+          <h3>No transaction selected</h3>
+          <p>Make a payment or select a transaction to view details</p>
+        </div>
+      );
+
+      const [refundAmount, setRefundAmount] = useState('');
+      const [refundReason, setRefundReason] = useState('');
+      const [chargebackReason, setChargebackReason] = useState('Fraudulent charge');
+      const [showRefund, setShowRefund] = useState(false);
+      const [showChargeback, setShowChargeback] = useState(false);
+
+      const isRefundable = txn.status === 'completed' && txn.type !== 'refund' && txn.type !== 'chargeback';
+      const isDisputable = ['completed', 'partially_refunded'].includes(txn.status) && txn.type !== 'refund' && txn.type !== 'chargeback';
+      const isSettleable = txn.status === 'pending';
+      const isAuthable = txn.status === 'requires_auth';
+
+      const typeIcons = { card_payment: '💳', wallet_payment: '👛', bank_transfer: '🏦', refund: '↩️', chargeback: '⚠️' };
+
+      return (
+        <div className="panel">
+          <div className="detail-header">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+              <div>
+                <span style={{ fontSize: 13, color: 'var(--text-dim)' }}>{typeIcons[txn.type] || '📄'} {txn.type.replace('_', ' ').toUpperCase()}</span>
+                <div className="detail-amount" style={txn.type === 'refund' || txn.type === 'chargeback' ? { color: 'var(--danger)' } : {}}>
+                  {txn.type === 'refund' || txn.type === 'chargeback' ? '-' : ''}${txn.amount.toFixed(2)}
+                  <span style={{ fontSize: 16, color: 'var(--text-dim)', marginLeft: 4 }}>{txn.currency}</span>
+                </div>
+              </div>
+              <span className={`badge badge-${txn.status}`}>{txn.status.replace('_', ' ')}</span>
+            </div>
+          </div>
+
+          <div className="detail-grid">
+            <div className="detail-field">
+              <label>Transaction ID</label>
+              <div className="value" style={{ fontFamily: 'monospace', fontSize: 12 }}>{txn.id}</div>
+            </div>
+            <div className="detail-field">
+              <label>Method</label>
+              <div className="value" style={{ textTransform: 'capitalize' }}>{txn.method}</div>
+            </div>
+            {txn.cardBrand && (
+              <div className="detail-field">
+                <label>Card</label>
+                <div className="value" style={{ textTransform: 'capitalize' }}>{txn.cardBrand} •••• {txn.cardLast4}</div>
+              </div>
+            )}
+            {txn.walletName && (
+              <div className="detail-field">
+                <label>Wallet</label>
+                <div className="value">{txn.walletName}</div>
+              </div>
+            )}
+            {txn.accountName && (
+              <div className="detail-field">
+                <label>Account</label>
+                <div className="value">{txn.accountName}</div>
+              </div>
+            )}
+            {txn.originalTransactionId && (
+              <div className="detail-field">
+                <label>Original Txn</label>
+                <div className="value" style={{ fontFamily: 'monospace', fontSize: 12 }}>{txn.originalTransactionId}</div>
+              </div>
+            )}
+            <div className="detail-field">
+              <label>Message</label>
+              <div className="value">{txn.message}</div>
+            </div>
+            {txn.description && (
+              <div className="detail-field">
+                <label>Description</label>
+                <div className="value">{txn.description}</div>
+              </div>
+            )}
+          </div>
+
+          {/* Timeline */}
+          <div className="panel-title" style={{ marginTop: 8 }}>📍 Timeline</div>
+          <div className="timeline">
+            {(txn.timeline || []).map((step, i) => (
+              <div key={i} className="timeline-item">
+                <div className={`timeline-dot ${step.status}`}></div>
+                <div className="timeline-body">
+                  <div className="timeline-status">{step.status.replace('_', ' ')}</div>
+                  <div className="timeline-detail">{step.detail}</div>
+                  <div className="timeline-time">{new Date(step.timestamp).toLocaleTimeString()}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Action buttons */}
+          <div className="actions-bar">
+            {isAuthable && (
+              <button className="btn btn-success btn-sm" disabled={loading} onClick={() => onAuth(txn.id)}>
+                🔐 Authenticate (3DS)
+              </button>
+            )}
+            {isSettleable && (
+              <button className="btn btn-success btn-sm" disabled={loading} onClick={() => onSettle(txn.id)}>
+                ✅ Settle
+              </button>
+            )}
+            {isRefundable && (
+              <button className="btn btn-warning btn-sm" disabled={loading} onClick={() => setShowRefund(!showRefund)}>
+                ↩️ Refund
+              </button>
+            )}
+            {isDisputable && (
+              <button className="btn btn-danger btn-sm" disabled={loading} onClick={() => setShowChargeback(!showChargeback)}>
+                ⚠️ Chargeback
+              </button>
+            )}
+          </div>
+
+          {/* Refund form */}
+          {showRefund && (
+            <div style={{ marginTop: 12, padding: 12, background: 'var(--bg)', borderRadius: 8 }}>
+              <div className="form-group">
+                <label>Refund Amount (leave blank for full)</label>
+                <input type="number" step="0.01" max={txn.amount} placeholder={txn.amount.toFixed(2)}
+                       value={refundAmount} onChange={e => setRefundAmount(e.target.value)} />
+              </div>
+              <div className="form-group">
+                <label>Reason</label>
+                <input type="text" placeholder="Customer request" value={refundReason}
+                       onChange={e => setRefundReason(e.target.value)} />
+              </div>
+              <button className="btn btn-warning btn-sm" disabled={loading}
+                      onClick={() => { onRefund(txn.id, refundAmount || null, refundReason); setShowRefund(false); }}>
+                Process Refund
+              </button>
+            </div>
+          )}
+
+          {/* Chargeback form */}
+          {showChargeback && (
+            <div style={{ marginTop: 12, padding: 12, background: 'var(--bg)', borderRadius: 8 }}>
+              <div className="form-group">
+                <label>Dispute Reason</label>
+                <select value={chargebackReason} onChange={e => setChargebackReason(e.target.value)}>
+                  <option>Fraudulent charge</option>
+                  <option>Product not received</option>
+                  <option>Product not as described</option>
+                  <option>Duplicate charge</option>
+                  <option>Subscription canceled</option>
+                </select>
+              </div>
+              <button className="btn btn-danger btn-sm" disabled={loading}
+                      onClick={() => { onChargeback(txn.id, chargebackReason); setShowChargeback(false); }}>
+                File Chargeback
+              </button>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // ─── Transaction List Item ─────────────────────────────
+    function TransactionItem({ txn, selected, onClick }) {
+      const typeIcons = { card_payment: '💳', wallet_payment: '👛', bank_transfer: '🏦', refund: '↩️', chargeback: '⚠️' };
+      const isNegative = txn.type === 'refund' || txn.type === 'chargeback';
+
+      return (
+        <div className={`txn-item ${selected ? 'selected' : ''}`} onClick={onClick}>
+          <div className="txn-header">
+            <span className="txn-id">{typeIcons[txn.type] || '📄'} {txn.id}</span>
+            <span className={`txn-amount ${isNegative ? txn.type : ''}`}>
+              {isNegative ? '-' : ''}${txn.amount.toFixed(2)}
+            </span>
+          </div>
+          <div className="txn-meta">
+            <span className={`badge badge-${txn.status}`}>{txn.status.replace('_', ' ')}</span>
+            <span>{txn.method}</span>
+            <span>{new Date(txn.createdAt).toLocaleTimeString()}</span>
+          </div>
+        </div>
+      );
+    }
+
+    // ─── Main App ──────────────────────────────────────────
+    function App() {
+      const [transactions, setTransactions] = useState([]);
+      const [selectedId, setSelectedId] = useState(null);
+      const [walletsList, setWalletsList] = useState([]);
+      const [accountsList, setAccountsList] = useState([]);
+      const [loading, setLoading] = useState(false);
+      const [toasts, setToasts] = useState([]);
+
+      const addToast = (message, type = 'info') => {
+        const id = Date.now();
+        setToasts(t => [...t, { id, message, type }]);
+        setTimeout(() => setToasts(t => t.filter(x => x.id !== id)), 3500);
+      };
+
+      const refresh = useCallback(async () => {
+        const [txnRes, walRes, accRes] = await Promise.all([
+          api('/api/transactions'),
+          api('/api/wallets'),
+          api('/api/bank-accounts'),
+        ]);
+        setTransactions(txnRes.transactions || []);
+        setWalletsList(walRes.wallets || []);
+        setAccountsList(accRes.accounts || []);
+      }, []);
+
+      useEffect(() => { refresh(); }, [refresh]);
+
+      const handlePay = async (method, form) => {
+        setLoading(true);
+        try {
+          const endpoints = { card: '/api/pay/card', wallet: '/api/pay/wallet', bank: '/api/pay/bank' };
+          const body = method === 'card'
+            ? { cardNumber: form.cardNumber, amount: form.amount, currency: form.currency, description: form.description }
+            : method === 'wallet'
+            ? { walletId: form.walletId, amount: form.amount, currency: form.currency, description: form.description }
+            : { accountId: form.accountId, amount: form.amount, currency: form.currency, description: form.description };
+
+          const result = await api(endpoints[method], { method: 'POST', body });
+
+          if (result.error) {
+            addToast(result.error, 'error');
+          } else {
+            setSelectedId(result.id);
+            const statusMsg = result.status === 'completed' ? 'Payment successful!' :
+                              result.status === 'pending' ? 'Transfer pending settlement' :
+                              result.status === 'requires_auth' ? '3D Secure required' :
+                              result.message;
+            addToast(statusMsg, result.status === 'completed' ? 'success' : result.status === 'pending' || result.status === 'requires_auth' ? 'info' : 'error');
+          }
+          await refresh();
+        } catch (e) {
+          addToast('Network error', 'error');
+        }
+        setLoading(false);
+      };
+
+      const handleRefund = async (txnId, amount, reason) => {
+        setLoading(true);
+        const body = { transactionId: txnId, reason };
+        if (amount) body.amount = parseFloat(amount);
+        const result = await api('/api/refund', { method: 'POST', body });
+        if (result.error) addToast(result.error, 'error');
+        else { addToast('Refund processed', 'success'); setSelectedId(result.id); }
+        await refresh();
+        setLoading(false);
+      };
+
+      const handleChargeback = async (txnId, reason) => {
+        setLoading(true);
+        const result = await api('/api/chargeback', { method: 'POST', body: { transactionId: txnId, reason } });
+        if (result.error) addToast(result.error, 'error');
+        else { addToast('Chargeback filed', 'info'); setSelectedId(result.id); }
+        await refresh();
+        setLoading(false);
+      };
+
+      const handleSettle = async (txnId) => {
+        setLoading(true);
+        const result = await api('/api/settle', { method: 'POST', body: { transactionId: txnId } });
+        if (result.error) addToast(result.error, 'error');
+        else { addToast('Transaction settled', 'success'); setSelectedId(txnId); }
+        await refresh();
+        setLoading(false);
+      };
+
+      const handleAuth = async (txnId) => {
+        setLoading(true);
+        const result = await api('/api/authenticate', { method: 'POST', body: { transactionId: txnId } });
+        if (result.error) addToast(result.error, 'error');
+        else { addToast('3D Secure authenticated — payment complete', 'success'); setSelectedId(txnId); }
+        await refresh();
+        setLoading(false);
+      };
+
+      const handleReset = async () => {
+        await api('/api/reset', { method: 'POST' });
+        setSelectedId(null);
+        addToast('All data reset', 'info');
+        await refresh();
+      };
+
+      const selectedTxn = transactions.find(t => t.id === selectedId);
+
+      return (
+        <>
+          <ToastContainer toasts={toasts} />
+          <header className="app-header">
+            <h1><span className="logo">⚡</span> Payment Simulator</h1>
+            <div className="header-actions">
+              <span style={{ fontSize: 12, color: 'var(--text-dim)', alignSelf: 'center' }}>
+                {transactions.length} transaction{transactions.length !== 1 ? 's' : ''}
+              </span>
+              <button className="btn-ghost" onClick={handleReset}>Reset All</button>
+            </div>
+          </header>
+
+          <div className="app-container">
+            {/* Left column */}
+            <div>
+              <PaymentForm onSubmit={handlePay} loading={loading} />
+              <AccountsPanel wallets={walletsList} accounts={accountsList} />
+              <TestCardsPanel />
+            </div>
+
+            {/* Right column */}
+            <div className="right-panel">
+              {selectedTxn && (
+                <TransactionDetail
+                  txn={selectedTxn}
+                  onRefund={handleRefund}
+                  onChargeback={handleChargeback}
+                  onSettle={handleSettle}
+                  onAuth={handleAuth}
+                  loading={loading}
+                />
+              )}
+
+              <div className="panel" style={{ marginTop: selectedTxn ? 16 : 0 }}>
+                <div className="panel-title">📊 Transaction History</div>
+                {transactions.length === 0 ? (
+                  <div className="empty">
+                    <div className="empty-icon">💸</div>
+                    <h3>No transactions yet</h3>
+                    <p>Submit a payment to get started</p>
+                  </div>
+                ) : (
+                  <div className="txn-list">
+                    {transactions.map(txn => (
+                      <TransactionItem
+                        key={txn.id}
+                        txn={txn}
+                        selected={txn.id === selectedId}
+                        onClick={() => setSelectedId(txn.id)}
+                      />
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
