@@ -2,6 +2,14 @@
 
 An interactive payment gateway simulator built with Node.js and React. Test card payments, wallet transfers, bank transfers, refunds, and chargebacks — all in your browser with zero external dependencies.
 
+## Tech Stack
+
+- **Node.js** — Backend server using the built-in `http` module (zero npm dependencies)
+- **React 18** — Frontend UI loaded via CDN
+- **Babel** — In-browser JSX compilation via CDN
+- **Vanilla CSS** — Custom styling with Apple-inspired design
+- **Google Fonts (Inter)** — Typography
+
 ## Features
 
 - **Card Payments** — 8 test card numbers simulating success, decline, insufficient funds, expired card, bad CVC, processing errors, and 3D Secure
@@ -10,7 +18,9 @@ An interactive payment gateway simulator built with Node.js and React. Test card
 - **Refunds** — Full or partial refunds with balance restoration
 - **Chargebacks** — File disputes with multiple reason codes
 - **3D Secure** — Simulated authentication flow
+- **Step-by-Step Checkout** — Apple-style checkout flow with progress indicator
 - **Transaction Timeline** — Visual step-by-step history for every transaction
+- **Order Summary** — Live sidebar with subtotal, fees, and total
 - **Toast Notifications** — Real-time feedback on every action
 
 ## Quick Start
@@ -19,7 +29,7 @@ An interactive payment gateway simulator built with Node.js and React. Test card
 node server/index.js
 ```
 
-Open **http://localhost:4000** in your browser. That's it — no `npm install` needed.
+Open **http://localhost:4000** in your browser. No `npm install` needed.
 
 ## Test Cards
 
@@ -51,12 +61,6 @@ Open **http://localhost:4000** in your browser. That's it — no `npm install` n
 | GET    | `/api/bank-accounts` | List bank accounts           |
 | GET    | `/api/test-cards`    | List test card behaviors     |
 | POST   | `/api/reset`         | Reset all data               |
-
-## Tech Stack
-
-- **Backend:** Node.js (built-in `http` module — zero dependencies)
-- **Frontend:** React 18 via CDN, vanilla CSS
-- **Data:** In-memory store (resets on server restart)
 
 ## License
 
